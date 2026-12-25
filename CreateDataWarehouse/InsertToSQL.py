@@ -41,8 +41,8 @@ db = pyodbc.connect(Credentials.connection_string())
 cursor = db.cursor()
 cursor.fast_executemany = True
 fake = Faker()
-#pin the seed so the warehouse regenerates identically -- the recorded results in
-#demo.md are only re-derivable if every run produces the same synthetic data
+# Only Faker is seeded. The random module below is not, so the amounts, dates, types and links
+# between rows differ between setups, and so do query results such as the tables in demo.md.
 fake.seed_instance(20260906)
 
 
