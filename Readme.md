@@ -24,6 +24,8 @@ That is the whole setup. `run.sh` creates the virtualenv, starts a SQL Server co
 the warehouse, trains the retrieval index and opens the web app at http://localhost:8085 — each step is
 skipped if it has already been done.
 
+After updating an existing copy, delete the old `venv` folder and run `./run.sh` again.
+
 | Flag | What it does |
 |---|---|
 | `./run.sh` | start everything and open the web app |
