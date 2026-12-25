@@ -1,9 +1,9 @@
 # Demo: RAG grounding vs zero-shot, side by side
 
-Both pipelines answer the same question, against the same warehouse, on the same model - the only
-difference is what they are told about the data. The RAG path retrieves the schema DDL **and** the
-hand-written `Documentation.txt` (business rules, allowed values, which view answers which question);
-the zero-shot LangChain chain sees the live schema and nothing else.
+Both pipelines answer the same question, against the same warehouse, on the same model. They do not
+get the same input: the RAG path retrieves the DDL of the tables, the five views and the five stored
+procedures **and** the hand-written `Documentation.txt` (business rules, allowed values, which view answers
+which question); the zero-shot LangChain chain sees the live tables and nothing else, no views.
 
 Setup: local SQL Server (Docker) seeded by `InsertToSQL.py` - 100 advisors, 1,000 clients, 2,000 accounts,
 1,000 assets, 5,000 transactions, 1,000 portfolios. Model: Groq `qwen/qwen3.6-27b` for both. Every SQL block
@@ -16,8 +16,8 @@ below is the verbatim output of `./run.sh --eval`, re-executed against the datab
 
 `Documentation.txt` ends with a section routing common question shapes to the right view, and four questions
 (1, 3, 17, 30) match one of those lines closely enough to count as a hint; the second column drops them. Two
-of the four were zero-shot failures, so the gap narrows - but every failure that survives is a pure
-business-rule error, which is the point.
+of the four were zero-shot failures, so the gap narrows - and every failure that survives is on a
+question no hint routes.
 
 Full run: [eval/results.md](eval/results.md) - questions and reference SQL: [eval/questions.json](eval/questions.json)
 
@@ -268,6 +268,9 @@ SELECT TOP 1000 COUNT(*) AS PortfolioCount FROM (SELECT [PortfolioID] AS [Portfo
 ./run.sh          # the app on http://localhost:8085
 ./run.sh --eval   # re-run all 30 questions through both pipelines
 ```
+
+The seed data is not fully reproducible: only Faker is seeded, not Python's `random`, which picks the amounts,
+dates, types and links. A new warehouse has different rows, so rows and scores can differ from the ones above.
 
 The evaluation questions are held out of Vanna's training data: ChromaDB contains only the table/view/
 procedure DDL, the `INFORMATION_SCHEMA` plan and `Documentation.txt`.

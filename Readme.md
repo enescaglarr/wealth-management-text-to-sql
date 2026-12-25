@@ -6,7 +6,7 @@ Wealth Management Text-to-SQL is a data warehouse — advisors, clients, account
 portfolios, projections — that you can query in plain English. It pairs a SQL Server schema (views and
 stored procedures included, seeded with Faker-generated synthetic data) with two natural-language-to-SQL
 approaches: a **Vanna AI** model grounded in the warehouse's own schema *and* hand-written documentation
-(RAG over ChromaDB), and a lighter **LangChain SQL chain** that sees only the live schema. A 30-question
+(RAG over ChromaDB), and a lighter **LangChain SQL chain** that sees only the live tables, not the views. A 30-question
 evaluation measures them against each other — **100% vs 83% execution accuracy** — and every generated
 query passes a parser-level read-only guard before it reaches the database. Everything runs on **Groq**
 and a local SQL Server container, so the project costs nothing to run.
@@ -172,11 +172,12 @@ answer template. Excluding those four:
 | LangChain (zero-shot) | 23/26 | 88% |
 
 Two of the four excluded questions were zero-shot failures, so dropping them narrows the gap - and makes
-the remaining story cleaner: every surviving failure (20, 21, 29) is a business-rule error on a question no
-hint routes. That is where the documentation earns its keep.
+the remaining story cleaner: every surviving failure (20, 21, 29) is on a question no hint routes. For 20 and 21
+the missing rule is in the documentation; 29 is already right in the ablation below with the DDL alone, which
+includes the views.
 
-All five zero-shot failures are **semantic, not syntactic** - the chain sees the schema but not the
-business rules the documentation encodes:
+All five zero-shot failures are **semantic, not syntactic** - the chain sees the tables but not the
+views or the business rules the documentation encodes:
 
 | # | Question | What the zero-shot chain did |
 |---|---|---|
@@ -186,14 +187,15 @@ business rules the documentation encodes:
 | 21 | Low-risk clients holding a High-risk portfolio | `COUNT(*)` instead of `COUNT(DISTINCT ClientID)`, double-counting clients with several portfolios |
 | 29 | portfolios with more than 5 assets | counted `PortfolioAssets` rows instead of distinct assets |
 
-That is the case for retrieval-augmented grounding in one table: both systems get the same schema, but
-only the RAG path is told what "portfolio value" means, that allocations are percentages, and which view
-already answers which question.
+The two systems do not get the same input. Both see the eight tables, but the RAG path also gets the
+definitions of the five views and five stored procedures, plus the documentation that says what "portfolio
+value" means, that allocations are percentages, and which view already answers which question. LangChain
+leaves views out by default. So the score measures all of that together, not the documentation alone.
 
 The ablation retrains Vanna into a scratch ChromaDB four times - (A) DDL only, (B) + `INFORMATION_SCHEMA` plan, (C) + `Documentation.txt` (= production), (D) + 5 held-out question/SQL examples - and re-asks the same questions each time, to show which training source actually earns its place.
 
-The subset is deliberately weighted towards the questions where the schema alone is not enough - a subset of
-easy questions scores full marks in every configuration and measures nothing.
+The twelve questions were selected by hand, weighted towards harder ones - a subset of easy questions scores
+full marks in every configuration and measures nothing. The DDL alone still answers ten of them.
 
 | Configuration | Correct (12 questions) | What it adds |
 |---|---|---|
@@ -204,13 +206,12 @@ easy questions scores full marks in every configuration and measures nothing.
 
 Two findings, both actionable:
 
-- **The documentation is the decisive ingredient.** A and B fail the same two questions — the average
-  portfolio value per risk level (they average `Projections.FutureValue`, a forecast, instead of the current
-  value) and the count of low-risk clients holding a high-risk portfolio (`COUNT(*)` instead of
-  `COUNT(DISTINCT ClientID)`). Neither mistake is visible in the schema; both are spelled out in the
-  documentation, and C gets both right.
+- **The documentation is the decisive ingredient.** A and B miss the same two questions. For the average
+  portfolio value per risk level, A averaged single positions and B used a column the view does not have. For
+  the count of low-risk clients holding a high-risk portfolio, both used `COUNT(*)` instead of
+  `COUNT(DISTINCT ClientID)`. With the documentation, C gets both right.
 - **The auto-generated schema plan does not pay for itself.** It occupies roughly half of every prompt and
-  scores no better than plain DDL — slightly worse here, since it also lost question 4. It restates in a
+  scores no better than plain DDL: its third miss, question 4, was an API timeout that returned no SQL. It restates in a
   markdown table what the `CREATE TABLE` statements already say. Dropping it would roughly halve the tokens
   spent per question.
 
@@ -302,8 +303,8 @@ Combined with a read-only database login this makes the "LLM writes SQL, we run 
 The DDL says `Allocation DECIMAL(18,2)`. It does not say that the number is a percentage, that a
 portfolio's value is `Σ Allocation × CurrentValue / 100`, that "risk" lives in two different columns
 depending on whether you mean a client or a portfolio, or that `ClientPortfolioValue` already answers
-"top clients by wealth". `Documentation.txt` says all of that, and the evaluation shows it is exactly
-where the accuracy difference comes from.
+"top clients by wealth". `Documentation.txt` says all of that, and in the ablation it takes
+the score from 10 to 12 of 12.
 
 ### LLM provider
 The project talks to Groq only. Groq implements the OpenAI wire protocol, so the `openai` /
