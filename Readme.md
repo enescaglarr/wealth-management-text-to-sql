@@ -48,7 +48,7 @@ skipped if it has already been done.
 
 | Tool | Check | Install |
 |---|---|---|
-| Python 3.10 – 3.12 (**not** 3.13 — the pinned dependencies have no 3.13 wheels) | `python3.11 --version` | [python.org](https://www.python.org/downloads/) · macOS: `brew install python@3.11` |
+| Python 3.11 – 3.12 (**not** 3.13 — the pinned dependencies have no 3.13 wheels) | `python3.11 --version` | [python.org](https://www.python.org/downloads/) · macOS: `brew install python@3.11` |
 | ODBC Driver 18 for SQL Server | `odbcinst -q -d` | macOS: `brew tap microsoft/mssql-release && brew trust microsoft/mssql-release && HOMEBREW_ACCEPT_EULA=Y brew install msodbcsql18 mssql-tools18` · [other platforms](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server) |
 | Docker | `docker ps` | [Docker Desktop](https://www.docker.com/products/docker-desktop/) |
 | Groq API key | – | [console.groq.com/keys](https://console.groq.com/keys) — free |

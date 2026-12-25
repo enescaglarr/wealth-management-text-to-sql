@@ -7,7 +7,7 @@ from pathlib import Path
 
 import sqlalchemy as sa
 from dotenv import load_dotenv
-from langchain.chains import create_sql_query_chain
+from langchain_classic.chains import create_sql_query_chain
 from langchain_community.utilities import SQLDatabase
 from langchain_openai import ChatOpenAI
 

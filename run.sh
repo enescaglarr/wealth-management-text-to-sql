@@ -23,8 +23,8 @@ esac; done
 
 # --- 1. venv
 if [ ! -x venv/bin/python ]; then
-  PY=$(command -v python3.11 || command -v python3.12 || command -v python3.10 || true)
-  [ -n "$PY" ] || die "Python 3.10-3.12 not found (brew install python@3.11)"
+  PY=$(command -v python3.11 || command -v python3.12 || true)
+  [ -n "$PY" ] || die "Python 3.11-3.12 not found (brew install python@3.11)"
   info "Creating venv with $PY"; "$PY" -m venv venv
   venv/bin/pip install -q --upgrade pip; venv/bin/pip install -q -r requirements.txt
 fi
